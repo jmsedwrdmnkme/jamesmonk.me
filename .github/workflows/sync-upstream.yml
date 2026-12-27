@@ -10,6 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write # start the build check on the sync branch (see the last step)
 
 concurrency:
   group: sync-upstream
@@ -142,3 +143,12 @@ jobs:
             echo ""
             echo "$COUNT new upstream commit(s) are ready for review: $PR_URL"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # PRs and pushes made with GITHUB_TOKEN don't trigger other workflows, so start
+      # the build check explicitly; its result shows on the sync PR as "build"
+      - name: Build the sync branch
+        if: steps.check.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run gh-pages.yml --ref "$SYNC_BRANCH"
