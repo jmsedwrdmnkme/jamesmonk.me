@@ -1,20 +1,46 @@
 // Alert, Button, Carousel, Collapse, Dropdown, Modal, Offcanvas, Popover, ScrollSpy, Tab, Toast, Tooltip }
 // import { } from 'bootstrap';
 
+const outputs = ['calories', 'protein', 'carbs', 'sugar', 'fibre', 'fats', 'saturated', 'omega'];
+
+// Write results as text (never HTML); missing keys clear their cell
+function show(results) {
+  outputs.forEach((name) => {
+    document.querySelector(`.${name}`).textContent = results[name] ?? '';
+  });
+}
+
+// Number from an <input>, or null if empty or outside its min/max/step
+function numberFrom(id) {
+  const input = document.querySelector(`#${id}`);
+  return input.value === '' || !input.checkValidity() ? null : Number(input.value);
+}
+
 function nutrition() {
-  const 
+  const
+    age = numberFrom('age'),
+    height = numberFrom('height'),
+    weight = numberFrom('weight'),
+    manualCalories = numberFrom('manualCalories'),
+    refeedInput = document.querySelector('#refeed');
+
+  // Blank results until the required fields are filled in with sensible values;
+  // refeeds are capped at 6 so there's always at least one deficit day to divide by
+  if (age === null || height === null || weight === null ||
+      !document.querySelector('#manualCalories').checkValidity() || !refeedInput.checkValidity()) {
+    show({});
+    return;
+  }
+
+  const
     sex = document.querySelector('#sex').value,
-    age = document.querySelector('#age').value,
-    height = document.querySelector('#height').value,
-    weight = document.querySelector('#weight').value,
-    activity = document.querySelector('#activity').value,
-    manualCalories = document.querySelector('#manualCalories').value,
+    activity = Number(document.querySelector('#activity').value),
 
     bmr = Math.round(
       (10 * weight) + (6.25 * height) - (5 * age) + ((sex == 'man') ? +5 : -161)),
 
     tdee = Math.round(
-      manualCalories ? manualCalories :
+      manualCalories > 0 ? manualCalories :
       bmr * activity),
 
     caloriesPerPercent = 7700 * (weight * 0.01),
@@ -30,7 +56,7 @@ function nutrition() {
     lossPercentCalories = caloriesPerPercent * lossPercent,
 
     refeedDays =
-      document.querySelector('#refeed').value ? document.querySelector('#refeed').value :
+      refeedInput.value !== '' ? Number(refeedInput.value) :
       physique == 'shredded' ? 3 :
       physique == 'lean' ? 2 :
       1,
@@ -76,14 +102,16 @@ function nutrition() {
       goal == "maintain" ? (tdee * 0.1) / 9 : 
       (caloriesGain * 0.1) / 9);
 
-  document.querySelector('.calories').innerHTML = `${totalCalories}`;
-  document.querySelector('.protein').innerHTML = `${totalProtein}g`;
-  document.querySelector('.carbs').innerHTML = `${totalCarbs}`;
-  document.querySelector('.sugar').innerHTML = `${totalSugar}g`;
-  document.querySelector('.fibre').innerHTML = `${totalFibre}g`;
-  document.querySelector('.fats').innerHTML = `${totalFats}g`;
-  document.querySelector('.saturated').innerHTML = `${totalSaturatedFats}g`;
-  document.querySelector('.omega').innerHTML = `1-2g (DHA+EPA)`;
+  show({
+    calories: totalCalories,
+    protein: `${totalProtein}g`,
+    carbs: totalCarbs,
+    sugar: `${totalSugar}g`,
+    fibre: `${totalFibre}g`,
+    fats: `${totalFats}g`,
+    saturated: `${totalSaturatedFats}g`,
+    omega: '1-2g (DHA+EPA)'
+  });
 }
 
 document.querySelectorAll(['select', 'input']).forEach((trigger) => trigger.addEventListener('change', () => nutrition()));

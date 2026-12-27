@@ -4,6 +4,9 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{{#if @root.production}}
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+{{/if}}
 
 <title>{{ title }}</title>
 
@@ -12,8 +15,10 @@
 <meta property="og:title" content="{{ title }}">
 <meta property="og:type" content="article">
 <meta property="og:description" content="{{ meta-title }}">
-<meta property="og:url" content="https://jamesmonk.me">
-<meta property="og:image" content="https://jamesmonk.me/favicons/android-chrome-512x512.png">
+<meta property="og:url" content="{{@root.site.url}}/{{@root.page}}">
+<meta property="og:image" content="{{@root.site.url}}/favicons/android-chrome-512x512.png">
+
+<link rel="canonical" href="{{@root.site.url}}/{{@root.page}}">
 
 <link rel="stylesheet" href="/css/main.css">
 

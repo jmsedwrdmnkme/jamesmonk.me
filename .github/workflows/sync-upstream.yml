@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -36,8 +36,9 @@ jobs:
 
       - name: Check for new upstream commits
         id: check
+        env:
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          BASE_BRANCH="${{ github.event.repository.default_branch }}"
           echo "base=$BASE_BRANCH" >> "$GITHUB_OUTPUT"
 
           NEW_COMMITS=$(git rev-list --count "origin/$BASE_BRANCH..upstream/$UPSTREAM_BRANCH")
