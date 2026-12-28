@@ -1,0 +1,81 @@
+name: NodeJS with Gulp - build and deploy
+
+on:
+  push:
+    branches: [ "main" ]
+  # Build-only check for pull requests (Dependabot, your own); nothing is deployed
+  pull_request:
+    branches: [ "main" ]
+  # Also started by sync-upstream.yml on its branch, because PRs opened with
+  # GITHUB_TOKEN don't trigger pull_request runs; only main deploys
+  workflow_dispatch:
+
+# Nothing by default; each job asks for only what it needs
+permissions: {}
+
+jobs:
+  # Runs third-party install scripts, so it gets read-only access and no deploy token.
+  # This job's name ("build") is the status check to require in a ruleset.
+  build:
+    runs-on: ubuntu-latest
+
+    # A newer push to the same PR/branch supersedes an older check
+    concurrency:
+      group: build-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # pnpm version comes from "packageManager" in package.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Use Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Setup Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Upload artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: './dist'
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    # One deployment at a time; don't cancel one that's already running
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    permissions:
+      pages: write
+      id-token: write
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
